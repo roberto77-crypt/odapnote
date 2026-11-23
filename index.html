@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오답노트</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f6fdb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="오답노트">
+<style>
+:root{--ink:#1d1d1f;--sub:#5f5e5a;--mute:#8a8984;--line:#dedcd3;--bg:#f6f5f1;--card:#fff;--acc:#2f6fdb;--acc-bg:#e6effc;--ok:#2e7d32;--ok-bg:#e8f3e8;--ng:#c62828;--ng-bg:#fcebeb}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.scr{display:none;min-height:100dvh;max-width:560px;margin:0 auto;padding:0 16px 110px}
+.scr.on{display:block}
+header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:14px 0 10px;z-index:5}
+header h1{font-size:20px;font-weight:600;margin:0;flex:1}
+h2{font-size:16px;font-weight:600;margin:22px 0 8px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.big{display:block;width:100%;padding:14px;font-size:17px;margin:10px 0}
+.icon{border:0;background:transparent;font-size:22px;padding:4px 10px 4px 0}
+.sub{color:var(--sub);font-size:14px;margin:4px 0}
+.err{color:var(--ng);font-size:14px;min-height:1px;margin:6px 0}
+input[type=text]{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.field{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.field>label{display:block;font-weight:600;margin-bottom:8px}
+.field>label small{font-weight:400;color:var(--mute);font-size:13px;margin-left:4px}
+.field>label em{font-style:normal;font-weight:400;font-size:12px;color:var(--acc);background:var(--acc-bg);border-radius:6px;padding:1px 6px;margin-left:4px}
+.row3{display:flex;gap:8px}
+.row3>button{flex:1;padding:10px 6px;font-size:14px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:4px;border-style:dashed;background:var(--bg);color:var(--sub);padding:14px 4px!important}
+.pv{display:block;width:100%;max-height:360px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 13px;border-radius:999px;font-size:15px}
+.chip.on{background:var(--acc-bg);color:var(--acc);border-color:var(--acc)}
+.chip.sm{font-size:13px;padding:5px 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat span{display:block;font-size:13px;color:var(--sub)}
+.stat b{font-size:24px;font-weight:600}
+.rowi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0;padding:8px}
+.rowi img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;flex:none}
+.rowi span{display:flex;flex-direction:column;min-width:0}
+.rowi small{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:center;margin:10px 0}
+.empty p{margin:4px 0}
+.bar{display:grid;grid-template-columns:110px 1fr 28px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar em{display:block;height:100%;background:var(--acc);border-radius:5px}
+.bar b{text-align:right;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav>div{display:flex;max-width:560px;width:100%}
+nav button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--sub);padding:6px}
+nav button.on{color:var(--acc)}
+nav button.add{color:#fff}
+nav button.add svg{background:var(--acc);border-radius:50%;padding:7px;width:38px;height:38px}
+nav button.add span{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.card img{display:block;width:100%;max-height:420px;object-fit:contain}
+.lbl{font-size:14px;color:var(--sub);margin:14px 0 6px}
+.padbox canvas{display:block;width:100%;height:300px;border:1px solid var(--line);border-radius:12px}
+.padtools{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.padtools button{font-size:14px;padding:6px 12px}
+.ans{font-size:15px}
+.ans.hid{color:var(--mute);text-align:center;padding:18px}
+.ans b{display:block;font-size:18px;margin-bottom:4px}
+.ans img{margin-top:8px;border:1px solid var(--line);border-radius:8px}
+.row2{display:flex;gap:10px}
+.row2 .big{margin:10px 0}
+.okb{background:var(--ok-bg);color:var(--ok);border-color:#b7d9b9}
+.ngb{background:var(--ng-bg);color:var(--ng);border-color:#f0c0c0}
+#r-msg{text-align:center;color:var(--sub);font-size:14px;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.gi{padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.gi img{width:100%;height:120px;object-fit:cover;background:#fff;border-bottom:1px solid var(--line)}
+.gi span{padding:8px 10px;font-size:13px;color:var(--sub)}
+.gi span b{display:block;color:var(--ink);font-size:14px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;background:var(--acc-bg);color:var(--acc)}
+.tag.g{background:var(--ok-bg);color:var(--ok)}
+.kv{margin:10px 0}
+.kv div{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv div>span:first-child{flex:none;width:96px;color:var(--sub)}
+.hist{display:flex;flex-wrap:wrap;gap:6px}
+.hist span{font-size:13px;border-radius:6px;padding:2px 8px}
+.backup{margin-top:28px;border-top:1px solid var(--line);padding-top:6px}
+.backup .row2 button{flex:1;font-size:15px}
+.full{padding:0;max-width:none;height:100dvh;flex-direction:column;background:#fff}
+.full.on{display:flex}
+.dtop,.dbot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.dbot{border-bottom:0;border-top:1px solid var(--line);padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.dtop b{flex:1;font-size:17px}
+.dtop button,.dbot button{padding:7px 11px;font-size:14px}
+.dtop .sel,.dbot .sel{background:var(--acc-bg);color:var(--acc);border-color:var(--acc)}
+.sw{width:32px;height:32px;border-radius:50%!important;padding:0!important;border:3px solid #fff!important;box-shadow:0 0 0 1px var(--line)}
+.sw.sel{box-shadow:0 0 0 2px var(--acc)}
+.sp{flex:1}
+#dr-cv{flex:1;min-height:0;width:100%;display:block}
+.bg-plain{background:#fff}
+.bg-grid{background-color:#fff;background-image:linear-gradient(#dfe6f0 1px,transparent 1px),linear-gradient(90deg,#dfe6f0 1px,transparent 1px);background-size:24px 24px}
+.bg-dot{background-color:#fff;background-image:radial-gradient(circle,#b3b9c4 1.5px,transparent 1.8px);background-size:20px 20px;background-position:-10px -10px}
+#c-wrap{display:flex;justify-content:center;margin:6px 0}
+#c-cv{touch-action:none;border-radius:6px;max-width:100%}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2c2c2a;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:50;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<section id="s-home" class="scr">
+  <header><h1>오늘 다시 풀 문제</h1></header>
+  <div class="stats">
+    <div class="stat"><span>오늘</span><b id="st-due">0</b></div>
+    <div class="stat"><span>복습 중</span><b id="st-live">0</b></div>
+    <div class="stat"><span>졸업</span><b id="st-grad">0</b></div>
+  </div>
+  <button id="btn-start" class="big primary">다시 풀기 시작</button>
+  <div id="due-list"></div>
+  <h2>내가 자주 틀리는 이유</h2>
+  <div id="reason-bars"></div>
+</section>
+
+<section id="s-write" class="scr">
+  <header><button class="icon" data-back aria-label="뒤로">←</button><h1>새 오답</h1></header>
+  <div class="field"><label>1. 문제 <em>꼭</em></label><div id="w-problem"></div></div>
+  <div class="field"><label>2. 내 풀이 <small>복습 땐 가려져요</small></label><div id="w-mine"></div></div>
+  <div class="field"><label>3. 왜 틀렸나요? <em>꼭</em> <small>여러 개 골라도 돼요</small></label><div id="w-reasons" class="chips"></div></div>
+  <div class="field"><label>4. 다음엔 이렇게 <small>한 줄</small></label><input type="text" id="w-tip" placeholder="조건에 밑줄 긋고 시작하기"></div>
+  <div class="field"><label>5. 바른 답</label><input type="text" id="w-ans" placeholder="24가지"></div>
+  <p id="w-err" class="err"></p>
+  <button id="w-save" class="big primary">저장하기</button>
+</section>
+
+<section id="s-crop" class="scr">
+  <header><button class="icon" data-back aria-label="뒤로">←</button><h1>필요한 부분 고르기</h1></header>
+  <p class="sub">문제 부분을 손가락으로 끌어서 고르세요. 고르지 않으면 사진 전체를 써요.</p>
+  <div id="c-wrap"><canvas id="c-cv"></canvas></div>
+  <div class="row2">
+    <button id="c-rot" class="big">돌리기</button>
+    <button id="c-all" class="big">전체 쓰기</button>
+    <button id="c-ok" class="big primary">이 부분 쓰기</button>
+  </div>
+</section>
+
+<section id="s-draw" class="scr full">
+  <div class="dtop">
+    <button data-back aria-label="뒤로">←</button><b id="dr-title">그리기</b><button id="dr-done" class="primary">완료</button>
+    <div style="flex-basis:100%;display:flex;gap:6px" id="dr-bgs">
+      <button data-bg="plain">흰 종이</button><button data-bg="grid">모눈</button><button data-bg="dot">점종이</button>
+    </div>
+  </div>
+  <canvas id="dr-cv"></canvas>
+  <div class="dbot" id="dr-tools">
+    <button class="sw" data-color="#1d1d1f" style="background:#1d1d1f" aria-label="검정"></button>
+    <button class="sw" data-color="#d32f2f" style="background:#d32f2f" aria-label="빨강"></button>
+    <button class="sw" data-color="#1f5fd1" style="background:#1f5fd1" aria-label="파랑"></button>
+    <button data-size="2">가늘게</button><button data-size="5">굵게</button>
+    <button data-tool="eraser">지우개</button>
+    <span class="sp"></span>
+    <button data-do="undo">되돌리기</button><button data-do="clear">모두 지우기</button>
+  </div>
+</section>
+
+<section id="s-review" class="scr">
+  <header><button class="icon" data-back aria-label="뒤로">←</button><h1>다시 풀기</h1><span id="r-count" class="sub"></span></header>
+  <div id="r-body">
+    <div class="card"><img id="r-prob" alt="문제"></div>
+    <p class="lbl">빈 종이에 다시 풀어 보세요</p>
+    <div class="padbox"><canvas id="r-cv" class="bg-dot"></canvas>
+      <div class="padtools"><button data-rdo="undo">되돌리기</button><button data-rdo="clear">모두 지우기</button></div></div>
+    <button id="r-show" class="big">답 보기</button>
+    <div id="r-ans" class="card ans hid"></div>
+    <div class="row2"><button id="r-ok" class="big okb">맞았어요</button><button id="r-ng" class="big ngb">또 틀렸어요</button></div>
+    <p id="r-msg"></p>
+    <button id="r-next" class="big primary" hidden>다음 문제</button>
+  </div>
+  <div id="r-fin" hidden></div>
+</section>
+
+<section id="s-list" class="scr">
+  <header><h1>모아보기</h1></header>
+  <div class="chips" id="l-state"></div>
+  <p class="lbl">틀린 이유로 보기</p>
+  <div class="chips" id="l-reason"></div>
+  <div id="l-grid" class="grid"></div>
+  <div class="backup">
+    <h2>백업</h2>
+    <p class="sub">기록은 이 기기 안에만 저장돼요. 가끔 백업 파일을 저장해 두면 휴대폰을 바꿔도 불러올 수 있어요.</p>
+    <div class="row2"><button id="b-export">백업 파일 저장</button><button id="b-import">백업 파일 불러오기</button></div>
+  </div>
+</section>
+
+<section id="s-detail" class="scr">
+  <header><button class="icon" data-back aria-label="뒤로">←</button><h1 id="d-title">오답</h1></header>
+  <div id="d-body"></div>
+  <button id="d-review" class="big primary">지금 다시 풀기</button>
+  <button id="d-del" class="big" style="color:var(--ng)">이 오답 지우기</button>
+</section>
+
+<nav id="nav"><div>
+  <button data-tab="home"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>복습</button>
+  <button data-new class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>적기</span></button>
+  <button data-tab="list"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/></svg>모아보기</button>
+</div></nav>
+
+<input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="f-album" accept="image/*" hidden>
+<input type="file" id="f-backup" accept=".json,application/json" hidden>
+
+<script>
+const REASONS=['잘못 읽음','조건 빠뜨림','방법 몰랐음','계산 실수','경우 빠뜨림','그림이 안 그려짐','시간 부족','찍었음'];
+const GAPS=[1,3,7];
+const GRAD=3;
+const IC={
+cam:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"/><circle cx="12" cy="13" r="3"/></svg>',
+photo:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/></svg>',
+pen:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>'};
+
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+function addDays(s,n){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))}
+function md(s){const [,m,d]=s.split('-').map(Number);return m+'월 '+d+'일'}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+
+/* 저장소(기기 안) */
+const DB={db:null,
+open(){return new Promise((res,rej)=>{const r=indexedDB.open('odapnote',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+req(mode,fn){return new Promise((res,rej)=>{const tx=this.db.transaction('items',mode);const r=fn(tx.objectStore('items'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})},
+all(){return this.req('readonly',s=>s.getAll())},
+put(it){return this.req('readwrite',s=>s.put(it))},
+del(id){return this.req('readwrite',s=>s.delete(id))}};
+let items=[];
+
+/* 화면 이동 */
+let stack=[];let leaving=false;
+const ONSHOW={};
+function render(id){
+  $$('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));
+  $('#nav').hidden=!(id==='home'||id==='list');
+  $$('#nav [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+  window.scrollTo(0,0);
+  if(ONSHOW[id])ONSHOW[id]();
+}
+function go(id){stack.push(id);history.pushState({n:stack.length},'');render(id)}
+function root(id){if(stack.length>1){leaving=true;const n=stack.length-1;stack=[stack[0]];history.go(-n);setTimeout(()=>{stack=[id];render(id)},50)}else{stack=[id];render(id)}}
+function back(){history.back()}
+window.addEventListener('popstate',()=>{
+  const cur=stack[stack.length-1];
+  if(!leaving){
+    if(cur==='write'&&draftDirty()&&!confirm('적던 내용이 사라져요. 나갈까요?')){history.pushState({},'');return}
+    if(cur==='draw'&&!pad.empty()&&!confirm('그린 것이 사라져요. 나갈까요?')){history.pushState({},'');return}
+  }
+  leaving=false;
+  if(stack.length>1)stack.pop();
+  render(stack[stack.length-1]);
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-back'))back();
+  else if(b.hasAttribute('data-new'))newWrite();
+  else if(b.dataset.tab)root(b.dataset.tab);
+  else if(b.dataset.open)openDetail(b.dataset.open);
+});
+
+/* 그리기 판 */
+function drawBg(c,w,h,k){
+  if(k==='grid'){c.strokeStyle='#dfe6f0';c.lineWidth=1;c.beginPath();for(let x=0;x<=w;x+=24){c.moveTo(x+.5,0);c.lineTo(x+.5,h)}for(let y=0;y<=h;y+=24){c.moveTo(0,y+.5);c.lineTo(w,y+.5)}c.stroke()}
+  if(k==='dot'){c.fillStyle='#b3b9c4';for(let x=0;x<=w;x+=20)for(let y=0;y<=h;y+=20){c.beginPath();c.arc(x,y,1.5,0,Math.PI*2);c.fill()}}
+}
+class Pad{
+  constructor(cv){this.cv=cv;this.ctx=cv.getContext('2d');this.strokes=[];this.cur=null;this.color='#1d1d1f';this.size=2;this.eraser=false;this.bg='plain';this.penSeen=false;this.w=0;this.h=0;
+    cv.style.touchAction='none';
+    cv.addEventListener('pointerdown',e=>this.down(e));
+    cv.addEventListener('pointermove',e=>this.move(e));
+    ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>this.up(e)));}
+  setBg(k){this.bg=k;this.cv.classList.remove('bg-plain','bg-grid','bg-dot');this.cv.classList.add('bg-'+k)}
+  fit(){const r=this.cv.getBoundingClientRect();if(!r.width)return;const d=Math.min(window.devicePixelRatio||1,2);this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.redraw()}
+  pt(e){const r=this.cv.getBoundingClientRect();const p=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;return [e.clientX-r.left,e.clientY-r.top,p]}
+  down(e){
+    if(e.pointerType==='pen')this.penSeen=true;else if(e.pointerType==='touch'&&this.penSeen)return;
+    if(e.button>0)return;e.preventDefault();
+    try{this.cv.setPointerCapture(e.pointerId)}catch(_){}
+    this.cur={c:this.color,s:this.size,er:this.eraser,p:[this.pt(e)],id:e.pointerId};this.strokes.push(this.cur);this.dot(this.cur,this.ctx)}
+  move(e){if(!this.cur||e.pointerId!==this.cur.id)return;e.preventDefault();
+    let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
+    for(const ev of evs){const q=this.pt(ev),p=this.cur.p[this.cur.p.length-1];this.cur.p.push(q);this.seg(this.cur,p,q,this.ctx)}}
+  up(e){if(this.cur&&e.pointerId===this.cur.id)this.cur=null}
+  sty(c,s){c.lineCap='round';c.lineJoin='round';c.globalCompositeOperation=s.er?'destination-out':'source-over';c.strokeStyle=s.c;c.fillStyle=s.c}
+  wid(s,pr){return s.er?s.s*7+8:s.s*(.5+pr)}
+  seg(s,a,b,c){this.sty(c,s);c.lineWidth=this.wid(s,b[2]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.globalCompositeOperation='source-over'}
+  dot(s,c){const a=s.p[0];this.sty(c,s);c.beginPath();c.arc(a[0],a[1],this.wid(s,a[2])/2,0,Math.PI*2);c.fill();c.globalCompositeOperation='source-over'}
+  redraw(){const c=this.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,this.cv.width,this.cv.height);c.restore();for(const s of this.strokes){this.dot(s,c);for(let i=1;i<s.p.length;i++)this.seg(s,s.p[i-1],s.p[i],c)}}
+  undo(){this.cur=null;this.strokes.pop();this.redraw()}
+  clear(){this.cur=null;this.strokes=[];this.redraw()}
+  empty(){return !this.strokes.some(s=>!s.er)}
+  export(){
+    if(this.empty())return null;
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const s of this.strokes){if(s.er)continue;for(const p of s.p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}}
+    const m=28;x0-=m;y0-=m;x1+=m;y1+=m;
+    if(x1-x0<200){const cx=(x0+x1)/2;x0=cx-100;x1=cx+100}
+    if(y1-y0<140){const cy=(y0+y1)/2;y0=cy-70;y1=cy+70}
+    x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(this.w,x1);y1=Math.min(this.h,y1);
+    const S=2,W=Math.round(this.w*S),H=Math.round(this.h*S);
+    const f=document.createElement('canvas');f.width=W;f.height=H;const c=f.getContext('2d');
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.setTransform(S,0,0,S,0,0);drawBg(c,this.w,this.h,this.bg);c.setTransform(1,0,0,1,0,0);c.drawImage(this.cv,0,0,W,H);
+    const bw=(x1-x0)*S,bh=(y1-y0)*S,t=Math.min(1,1600/Math.max(bw,bh));
+    const o=document.createElement('canvas');o.width=Math.round(bw*t);o.height=Math.round(bh*t);
+    o.getContext('2d').drawImage(f,x0*S,y0*S,bw,bh,0,0,o.width,o.height);
+    return o.toDataURL('image/jpeg',.9)}
+}
+const pad=new Pad($('#dr-cv'));
+const rpad=new Pad($('#r-cv'));rpad.setBg('dot');
+window.addEventListener('resize',()=>{const cur=stack[stack.length-1];if(cur==='draw')pad.fit();if(cur==='review')rpad.fit();if(cur==='crop')drawCrop()});
+
+/* 적기 */
+let draft=null,target='problem';
+function newWrite(){draft={problem:null,mine:null,reasons:[]};$('#w-tip').value='';$('#w-ans').value='';$('#w-err').textContent='';go('write')}
+function draftDirty(){return draft&&(draft.problem||draft.mine||draft.reasons.length||$('#w-tip').value.trim()||$('#w-ans').value.trim())}
+function renderSlot(k){
+  const el=$('#w-'+k),v=draft[k];
+  el.innerHTML=v?`<img class="pv" src="${v}" alt=""><div class="row3"><button data-act="cam" data-t="${k}">다시 찍기</button><button data-act="draw" data-t="${k}">다시 그리기</button><button data-act="rm" data-t="${k}">빼기</button></div>`
+  :`<div class="row3"><button class="pick" data-act="cam" data-t="${k}">${IC.cam}사진 찍기</button><button class="pick" data-act="album" data-t="${k}">${IC.photo}앨범에서</button><button class="pick" data-act="draw" data-t="${k}">${IC.pen}직접 그리기</button></div>`}
+function renderReasons(){$('#w-reasons').innerHTML=REASONS.map(r=>`<button class="chip${draft.reasons.includes(r)?' on':''}" data-r="${r}">${r}</button>`).join('')}
+ONSHOW.write=()=>{if(!draft)return;renderSlot('problem');renderSlot('mine');renderReasons()};
+$('#s-write').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r){const r=b.dataset.r,i=draft.reasons.indexOf(r);if(i<0)draft.reasons.push(r);else draft.reasons.splice(i,1);b.classList.toggle('on');$('#w-err').textContent=''}
+  const a=b.dataset.act;if(!a)return;target=b.dataset.t;
+  if(a==='cam')$('#f-cam').click();
+  if(a==='album')$('#f-album').click();
+  if(a==='draw')openDraw();
+  if(a==='rm'){draft[target]=null;renderSlot(target)}
+});
+['#f-cam','#f-album'].forEach(s=>$(s).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openCrop(f)}));
+$('#w-save').onclick=async()=>{
+  const err=$('#w-err');
+  if(!draft.problem){err.textContent='문제 사진이나 그림을 먼저 넣어 주세요.';return}
+  if(!draft.reasons.length){err.textContent='왜 틀렸는지 하나 이상 골라 주세요.';return}
+  const t=today();
+  const it={id:uid(),created:t,createdAt:Date.now(),problem:draft.problem,mine:draft.mine,reasons:[...draft.reasons],tip:$('#w-tip').value.trim(),answer:$('#w-ans').value.trim(),streak:0,due:addDays(t,GAPS[0]),graduated:false,history:[]};
+  try{await DB.put(it)}catch(x){err.textContent='저장하지 못했어요. 기기 저장 공간을 확인해 주세요.';return}
+  items.push(it);draft=null;leaving=true;back();toast('저장했어요. 내일 다시 나와요.');
+};
+
+/* 사진 자르기 */
+let cimg=null,crot=0,crect=null,ck=1,cdrag=false,curl=null;
+function openCrop(file){
+  if(curl)URL.revokeObjectURL(curl);curl=URL.createObjectURL(file);
+  const img=new Image();img.onload=()=>{cimg=img;crot=0;crect=null;go('crop');requestAnimationFrame(drawCrop)};
+  img.onerror=()=>toast('사진을 열 수 없어요.');img.src=curl}
+const cdims=()=>crot%180?[cimg.naturalHeight,cimg.naturalWidth]:[cimg.naturalWidth,cimg.naturalHeight];
+function paintRot(c,cw,ch){c.save();c.translate(cw/2,ch/2);c.rotate(crot*Math.PI/180);const w=crot%180?ch:cw,h=crot%180?cw:ch;c.drawImage(cimg,-w/2,-h/2,w,h);c.restore()}
+const norm=r=>({x:Math.min(r.x0,r.x1),y:Math.min(r.y0,r.y1),w:Math.abs(r.x1-r.x0),h:Math.abs(r.y1-r.y0)});
+function drawCrop(){
+  if(!cimg)return;const cv=$('#c-cv'),[sw,sh]=cdims();
+  const maxW=$('#c-wrap').clientWidth||320,maxH=Math.max(240,window.innerHeight-230);
+  ck=Math.min(maxW/sw,maxH/sh);const cw=sw*ck,ch=sh*ck,d=Math.min(window.devicePixelRatio||1,2);
+  cv.style.width=cw+'px';cv.style.height=ch+'px';cv.width=Math.round(cw*d);cv.height=Math.round(ch*d);
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);paintRot(c,cw,ch);
+  if(crect){const r=norm(crect);c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.rect(0,0,cw,ch);c.rect(r.x,r.y,r.w,r.h);c.fill('evenodd');c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(r.x,r.y,r.w,r.h)}}
+(()=>{const cv=$('#c-cv');
+  const p=e=>{const r=cv.getBoundingClientRect();return [Math.max(0,Math.min(r.width,e.clientX-r.left)),Math.max(0,Math.min(r.height,e.clientY-r.top))]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);cdrag=true;const [x,y]=p(e);crect={x0:x,y0:y,x1:x,y1:y};drawCrop()});
+  cv.addEventListener('pointermove',e=>{if(!cdrag)return;const [x,y]=p(e);crect.x1=x;crect.y1=y;drawCrop()});
+  const end=()=>{if(!cdrag)return;cdrag=false;const r=norm(crect);if(r.w<15||r.h<15)crect=null;drawCrop()};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)})();
+$('#c-rot').onclick=()=>{crot=(crot+90)%360;crect=null;drawCrop()};
+function cropDone(useAll){
+  const [sw,sh]=cdims(),S=Math.min(1,2400/Math.max(sw,sh));
+  const f=document.createElement('canvas');f.width=Math.round(sw*S);f.height=Math.round(sh*S);paintRot(f.getContext('2d'),f.width,f.height);
+  let r={x:0,y:0,w:f.width,h:f.height};
+  if(crect&&!useAll){const n=norm(crect),k=S/ck;r={x:n.x*k,y:n.y*k,w:n.w*k,h:n.h*k}}
+  const t=Math.min(1,1400/Math.max(r.w,r.h));const o=document.createElement('canvas');o.width=Math.max(1,Math.round(r.w*t));o.height=Math.max(1,Math.round(r.h*t));
+  o.getContext('2d').drawImage(f,r.x,r.y,r.w,r.h,0,0,o.width,o.height);
+  draft[target]=o.toDataURL('image/jpeg',.85);cimg=null;leaving=true;back()}
+$('#c-all').onclick=()=>cropDone(true);
+$('#c-ok').onclick=()=>cropDone(false);
+
+/* 그리기 화면 */
+function openDraw(){
+  pad.clear();pad.eraser=false;pad.color='#1d1d1f';pad.size=2;pad.penSeen=false;
+  pad.setBg(target==='problem'?'plain':'grid');
+  $('#dr-title').textContent=target==='problem'?'문제 그리기':'내 풀이 그리기';
+  syncTools();go('draw')}
+ONSHOW.draw=()=>requestAnimationFrame(()=>pad.fit());
+function syncTools(){
+  $$('#dr-bgs [data-bg]').forEach(b=>b.classList.toggle('sel',b.dataset.bg===pad.bg));
+  $$('#dr-tools .sw').forEach(b=>b.classList.toggle('sel',!pad.eraser&&b.dataset.color===pad.color));
+  $$('#dr-tools [data-size]').forEach(b=>b.classList.toggle('sel',+b.dataset.size===pad.size));
+  $('#dr-tools [data-tool=eraser]').classList.toggle('sel',pad.eraser)}
+$('#s-draw').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.bg)pad.setBg(b.dataset.bg);
+  if(b.dataset.color){pad.color=b.dataset.color;pad.eraser=false}
+  if(b.dataset.size)pad.size=+b.dataset.size;
+  if(b.dataset.tool)pad.eraser=!pad.eraser;
+  if(b.dataset.do==='undo')pad.undo();
+  if(b.dataset.do==='clear'&&!pad.empty()&&confirm('모두 지울까요?'))pad.clear();
+  syncTools()});
+$('#dr-done').onclick=()=>{const u=pad.export();if(!u){toast('아직 아무것도 그리지 않았어요.');return}draft[target]=u;pad.clear();leaving=true;back()};
+
+/* 오늘 다시 풀 문제 */
+const dueItems=()=>{const t=today();return items.filter(i=>!i.graduated&&i.due<=t).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.createdAt-b.createdAt)};
+const stageText=i=>i.graduated?'졸업':GAPS[Math.min(i.streak,GAPS.length-1)]+'일 복습';
+const rowHtml=i=>`<button class="rowi" data-open="${i.id}"><img src="${i.problem}" alt=""><span><b>${md(i.created)} 문제</b><small>${stageText(i)} · ${esc(i.reasons.join(', '))}</small></span></button>`;
+ONSHOW.home=()=>{
+  const d=dueItems(),live=items.filter(i=>!i.graduated);
+  $('#st-due').textContent=d.length;$('#st-live').textContent=live.length;$('#st-grad').textContent=items.length-live.length;
+  $('#btn-start').hidden=!d.length;
+  const L=$('#due-list');
+  if(!items.length)L.innerHTML=`<div class="empty"><p><b>아직 적은 오답이 없어요</b></p><p class="sub">틀린 문제를 사진으로 찍어 두면 1일, 3일, 7일 뒤에 다시 풀게 해 줘요.</p><button class="big primary" data-new>첫 오답 적기</button></div>`;
+  else if(!d.length){const nx=live.map(i=>i.due).sort()[0];L.innerHTML=`<div class="empty"><p><b>오늘 다시 풀 문제가 없어요</b></p><p class="sub">${nx?'다음 복습: '+md(nx):'모든 문제를 졸업했어요.'}</p></div>`}
+  else L.innerHTML=d.map(rowHtml).join('');
+  const cnt={};items.forEach(i=>i.reasons.forEach(r=>cnt[r]=(cnt[r]||0)+1));
+  const arr=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=arr.length?arr[0][1]:1;
+  $('#reason-bars').innerHTML=arr.length?arr.map(([r,n])=>`<div class="bar"><span>${esc(r)}</span><i><em style="width:${Math.round(n/mx*100)}%"></em></i><b>${n}</b></div>`).join(''):'<p class="sub">오답을 적으면 여기에 모여요.</p>';
+};
+$('#btn-start').onclick=()=>startReview(dueItems().map(i=>i.id));
+
+/* 다시 풀기 */
+let rq=[],ri=0,rOk=0,rDone=false,rOpen=false;
+function startReview(ids){if(!ids.length)return;rq=ids;ri=0;rOk=0;go('review')}
+ONSHOW.review=()=>showReviewItem();
+const curItem=()=>items.find(x=>x.id===rq[ri]);
+function showReviewItem(){
+  const fin=$('#r-fin');
+  if(ri>=rq.length){$('#r-body').hidden=true;fin.hidden=false;$('#r-count').textContent='';
+    fin.innerHTML=`<div class="empty"><p><b>다시 풀기 끝</b></p><p class="sub">${rq.length}문제 중 ${rOk}문제를 맞혔어요.</p><button class="big primary" data-back>돌아가기</button></div>`;return}
+  const it=curItem();if(!it){ri++;showReviewItem();return}
+  $('#r-body').hidden=false;fin.hidden=true;
+  $('#r-count').textContent=(ri+1)+' / '+rq.length;$('#r-prob').src=it.problem;
+  rOpen=false;rDone=false;renderAns();
+  $('#r-ok').disabled=$('#r-ng').disabled=false;$('#r-next').hidden=true;
+  $('#r-msg').textContent=GRAD+'번 연속 맞히면 졸업이에요.'+(it.streak?' (지금 연속 '+it.streak+'번)':'');
+  rpad.clear();requestAnimationFrame(()=>rpad.fit())}
+function renderAns(){
+  const it=curItem(),el=$('#r-ans');
+  $('#r-show').textContent=rOpen?'답 가리기':'답 보기';
+  el.classList.toggle('hid',!rOpen);
+  el.innerHTML=!rOpen?'답과 예전 풀이는 가려져 있어요':
+    `<b>${it.answer?'바른 답: '+esc(it.answer):'적어 둔 답이 없어요'}</b>`+
+    (it.tip?`<div>다음엔 이렇게: ${esc(it.tip)}</div>`:'')+
+    `<div class="sub">예전에 틀린 이유: ${esc(it.reasons.join(', '))}</div>`+
+    (it.mine?`<p class="lbl" style="margin-bottom:0">예전 내 풀이</p><img src="${it.mine}" alt="예전 내 풀이">`:'')}
+$('#r-show').onclick=()=>{rOpen=!rOpen;renderAns()};
+async function grade(ok){
+  if(rDone)return;const it=curItem();const t=today();
+  it.history.push({d:t,ok});
+  let msg;
+  if(ok){it.streak++;rOk++;
+    if(it.streak>=GRAD){it.graduated=true;it.due=null;msg='졸업! 이제 이 문제는 안 나와요.'}
+    else{const g=GAPS[it.streak];it.due=addDays(t,g);msg='좋아요. 다음 복습은 '+g+'일 뒤예요 (연속 '+it.streak+'번).'}}
+  else{it.streak=0;it.due=addDays(t,GAPS[0]);msg='괜찮아요. 내일 다시 나와요 (처음부터).'}
+  try{await DB.put(it)}catch(x){toast('저장하지 못했어요.');return}
+  rDone=true;$('#r-ok').disabled=$('#r-ng').disabled=true;$('#r-msg').textContent=msg;
+  const n=$('#r-next');n.hidden=false;n.textContent=ri+1<rq.length?'다음 문제':'결과 보기'}
+$('#r-ok').onclick=()=>grade(true);
+$('#r-ng').onclick=()=>grade(false);
+$('#r-next').onclick=()=>{ri++;showReviewItem();window.scrollTo(0,0)};
+$('#s-review').addEventListener('click',e=>{const b=e.target.closest('[data-rdo]');if(!b)return;if(b.dataset.rdo==='undo')rpad.undo();else rpad.clear()});
+
+/* 모아보기 */
+let lState='all',lReason=null;
+ONSHOW.list=()=>{
+  const st=[['all','전체'],['live','복습 중'],['grad','졸업']];
+  $('#l-state').innerHTML=st.map(([k,t])=>`<button class="chip${lState===k?' on':''}" data-ls="${k}">${t}</button>`).join('');
+  const used=REASONS.filter(r=>items.some(i=>i.reasons.includes(r)));
+  $('#l-reason').innerHTML=used.length?used.map(r=>`<button class="chip sm${lReason===r?' on':''}" data-lr="${r}">${r}</button>`).join(''):'<span class="sub">아직 없어요</span>';
+  const L=items.filter(i=>(lState==='all'||(lState==='live'?!i.graduated:i.graduated))&&(!lReason||i.reasons.includes(lReason))).sort((a,b)=>b.createdAt-a.createdAt);
+  $('#l-grid').innerHTML=L.length?L.map(i=>`<button class="gi" data-open="${i.id}"><img src="${i.problem}" alt=""><span><b>${md(i.created)}</b>${i.graduated?'<span class="tag g">졸업</span>':'<span class="tag">'+stageText(i)+'</span>'} ${esc(i.reasons[0]||'')}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">해당하는 오답이 없어요.</p>';
+};
+$('#s-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ls){lState=b.dataset.ls;ONSHOW.list()}
+  if(b.dataset.lr){lReason=lReason===b.dataset.lr?null:b.dataset.lr;ONSHOW.list()}});
+
+/* 한 문제 자세히 */
+let dId=null;
+function openDetail(id){dId=id;go('detail')}
+ONSHOW.detail=()=>{
+  const it=items.find(x=>x.id===dId);if(!it){back();return}
+  $('#d-title').textContent=md(it.created)+' 문제';
+  const st=it.graduated?'<span class="tag g">졸업</span>':`다음 복습 ${md(it.due)} · 연속 ${it.streak}번`;
+  $('#d-body').innerHTML=`<img class="pv" src="${it.problem}" alt="문제"><div class="kv">
+   <div><span>상태</span><span>${st}</span></div>
+   <div><span>틀린 이유</span><span>${esc(it.reasons.join(', '))}</span></div>
+   <div><span>다음엔 이렇게</span><span>${esc(it.tip)||'<span class="sub">없음</span>'}</span></div>
+   <div><span>바른 답</span><span>${esc(it.answer)||'<span class="sub">없음</span>'}</span></div>
+   <div><span>다시 푼 기록</span><span class="hist">${it.history.length?it.history.map(h=>`<span style="background:var(--${h.ok?'ok':'ng'}-bg);color:var(--${h.ok?'ok':'ng'})">${md(h.d)} ${h.ok?'맞음':'틀림'}</span>`).join(''):'<span class="sub">아직 없음</span>'}</span></div></div>
+   ${it.mine?`<p class="lbl">내 풀이</p><img class="pv" src="${it.mine}" alt="내 풀이">`:''}`;
+};
+$('#d-review').onclick=()=>startReview([dId]);
+$('#d-del').onclick=async()=>{if(!confirm('이 오답을 지울까요? 지우면 되살릴 수 없어요.'))return;await DB.del(dId);items=items.filter(i=>i.id!==dId);leaving=true;back();toast('지웠어요.')};
+
+/* 백업 */
+$('#b-export').onclick=()=>{
+  if(!items.length){toast('아직 백업할 오답이 없어요.');return}
+  const b=new Blob([JSON.stringify({app:'odapnote',v:1,saved:new Date().toISOString(),items})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='오답노트_백업_'+today().replace(/-/g,'')+'.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  toast(items.length+'문제를 백업 파일로 저장했어요.')};
+$('#b-import').onclick=()=>$('#f-backup').click();
+$('#f-backup').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let data;try{data=JSON.parse(await f.text())}catch(x){toast('백업 파일을 읽을 수 없어요.');return}
+  if(!data||data.app!=='odapnote'||!Array.isArray(data.items)){toast('오답노트 백업 파일이 아니에요.');return}
+  const ok=data.items.filter(i=>i&&i.id&&i.problem&&Array.isArray(i.reasons));
+  const same=ok.filter(i=>items.some(x=>x.id===i.id)).length;
+  if(!confirm(`백업 파일에 ${ok.length}문제가 있어요.${same?' 그중 '+same+'문제는 이미 있어서 백업 내용으로 바뀌어요.':''} 불러올까요?`))return;
+  for(const i of ok){i.history=i.history||[];await DB.put(i)}
+  items=await DB.all();ONSHOW.list();toast(ok.length+'문제를 불러왔어요.')});
+
+/* 시작 */
+(async()=>{
+  try{await DB.open();items=await DB.all()}catch(x){document.body.innerHTML='<p style="padding:20px">이 브라우저에서는 저장 기능을 쓸 수 없어요.</p>';return}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  stack=['home'];history.replaceState({n:1},'');render('home');
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
