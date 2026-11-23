@@ -179,7 +179,7 @@ nav button.add span{color:var(--acc)}
     <div class="row2" id="r-modes" style="margin-top:12px"><button data-rm="dot" style="flex:1;font-size:14px">점종이</button><button data-rm="prob" style="flex:1;font-size:14px">문제 위에 그리기</button></div>
     <p class="lbl" id="r-lbl">빈 종이에 다시 풀어 보세요</p>
     <div class="padbox"><canvas id="r-cv" class="bg-dot"></canvas>
-      <div class="padtools"><button data-rdo="undo">되돌리기</button><button data-rdo="clear">모두 지우기</button></div></div>
+      <div class="padtools"><button data-rdo="more" style="margin-right:auto">칸 늘리기</button><button data-rdo="undo">되돌리기</button><button data-rdo="clear">모두 지우기</button></div></div>
     <button id="r-show" class="big">답 보기</button>
     <div id="r-ans" class="card ans hid"></div>
     <div class="row2"><button id="r-ok" class="big okb">맞았어요</button><button id="r-ng" class="big ngb">또 틀렸어요</button></div>
@@ -292,11 +292,15 @@ class Pad{
     ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>this.up(e)));}
   setBg(k,img){
     this.bg=k;this.bgImg=k==='prob'?img:null;const st=this.cv.style;
-    this.cv.classList.remove('bg-plain','bg-grid','bg-dot');this.cv.classList.add(k==='prob'?'bg-plain':'bg-'+k);
-    if(k==='prob'){st.backgroundImage=`url(${img.src})`;st.backgroundSize='contain';st.backgroundRepeat='no-repeat';st.backgroundPosition='center top'}
-    else st.backgroundImage=st.backgroundSize=st.backgroundRepeat=st.backgroundPosition=''}
-  imgRect(){const m=this.bgImg;if(!m)return null;const s=Math.min(this.w/m.naturalWidth,this.h/m.naturalHeight);return {x:(this.w-m.naturalWidth*s)/2,y:0,w:m.naturalWidth*s,h:m.naturalHeight*s}}
-  fit(){const r=this.cv.getBoundingClientRect();if(!r.width)return;const d=Math.min(window.devicePixelRatio||1,2);this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.redraw()}
+    this.cv.classList.remove('bg-plain','bg-grid','bg-dot');this.cv.classList.add(k==='prob'?'bg-dot':'bg-'+k);
+    if(k!=='prob')st.backgroundImage=st.backgroundSize=st.backgroundRepeat=st.backgroundPosition='';
+    this.bgStyle()}
+  imgRect(w){const m=this.bgImg;if(!m)return null;w=w||this.w||this.cv.getBoundingClientRect().width;const dw=Math.min(w,720);return {x:(w-dw)/2,y:0,w:dw,h:dw*m.naturalHeight/m.naturalWidth}}
+  bgStyle(){
+    if(this.bg!=='prob')return;const r=this.imgRect();if(!r)return;const st=this.cv.style;
+    st.backgroundImage=`url(${this.bgImg.src}),radial-gradient(circle,#b3b9c4 1.5px,transparent 1.8px)`;
+    st.backgroundSize=`${r.w}px ${r.h}px,20px 20px`;st.backgroundRepeat='no-repeat,repeat';st.backgroundPosition=`${r.x}px 0,-10px -10px`}
+  fit(){const r=this.cv.getBoundingClientRect();if(!r.width)return;const d=Math.min(window.devicePixelRatio||1,2);this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.bgStyle();this.redraw()}
   pt(e){const r=this.cv.getBoundingClientRect();const p=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;return [e.clientX-r.left,e.clientY-r.top,p]}
   down(e){
     if(e.pointerType==='pen')this.penSeen=true;else if(e.pointerType==='touch'&&this.penSeen)return;
@@ -328,7 +332,7 @@ class Pad{
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(this.w,x1);y1=Math.min(this.h,y1);
     const S=2,W=Math.round(this.w*S),H=Math.round(this.h*S);
     const f=document.createElement('canvas');f.width=W;f.height=H;const c=f.getContext('2d');
-    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.setTransform(S,0,0,S,0,0);drawBg(c,this.w,this.h,this.bg);if(ir)c.drawImage(this.bgImg,ir.x,ir.y,ir.w,ir.h);c.setTransform(1,0,0,1,0,0);c.drawImage(this.cv,0,0,W,H);
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.setTransform(S,0,0,S,0,0);drawBg(c,this.w,this.h,this.bg==='prob'?'dot':this.bg);if(ir)c.drawImage(this.bgImg,ir.x,ir.y,ir.w,ir.h);c.setTransform(1,0,0,1,0,0);c.drawImage(this.cv,0,0,W,H);
     const bw=(x1-x0)*S,bh=(y1-y0)*S,t=Math.min(1,1600/Math.max(bw,bh));
     const o=document.createElement('canvas');o.width=Math.round(bw*t);o.height=Math.round(bh*t);
     o.getContext('2d').drawImage(f,x0*S,y0*S,bw,bh,0,0,o.width,o.height);
@@ -481,20 +485,23 @@ function showReviewItem(){
   $('#r-msg').textContent=rPractice?'연습이에요. 복습 일정은 바뀌지 않아요.'
     :it.graduated?'졸업 확인이에요. 맞히면 완전히 끝나요.'
     :GRAD+'번 연속 맞히면 졸업이에요.'+(it.streak?' (지금 연속 '+it.streak+'번)':'');
-  rImg=null;applyRMode();
+  rImg=null;rExtra=0;applyRMode();
   loadImg(it.problem).then(img=>{if(curItem()!==it)return;rImg=img;applyRMode()})}
 function loadImg(src){return new Promise(res=>{const m=new Image();m.onload=()=>res(m);m.onerror=()=>res(null);m.src=src})}
-let rImg=null,rMode='dot';
+let rImg=null,rMode='dot',rExtra=0;
+function rSize(){
+  const cv=$('#r-cv'),prob=rMode==='prob'&&rImg;
+  const w=cv.getBoundingClientRect().width||cv.parentElement.clientWidth;
+  const ih=prob?rpad.imgRect(w).h:0;
+  cv.style.height=Math.round(ih+300+rExtra)+'px'}
 try{if(localStorage.getItem('odap-rmode')==='prob')rMode='prob'}catch(_){}
 function applyRMode(){
   const prob=rMode==='prob'&&rImg;
   $$('#r-modes [data-rm]').forEach(b=>b.classList.toggle('sel',b.dataset.rm===rMode));
   $('#r-pcard').hidden=!!prob;
-  $('#r-lbl').textContent=prob?'문제 위에 바로 풀어 보세요':'빈 종이에 다시 풀어 보세요';
-  const cv=$('#r-cv');
-  if(prob){const w=cv.getBoundingClientRect().width||cv.parentElement.clientWidth;cv.style.height=Math.round(Math.max(220,Math.min(window.innerHeight*.7,w*rImg.naturalHeight/rImg.naturalWidth)))+'px';rpad.setBg('prob',rImg)}
-  else{cv.style.height='';rpad.setBg('dot')}
-  rpad.clear();rpad.fit();requestAnimationFrame(()=>rpad.fit())}
+  $('#r-lbl').textContent=prob?'도형 위에 긋고, 아래 빈 곳에 풀이를 써 보세요':'빈 종이에 다시 풀어 보세요';
+  if(prob)rpad.setBg('prob',rImg);else rpad.setBg('dot');
+  rSize();rpad.clear();rpad.fit();requestAnimationFrame(()=>rpad.fit())}
 $('#r-modes').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;
   if(b.dataset.rm!==rMode&&!rpad.empty()&&!confirm('연습판에 그린 것이 지워져요. 바꿀까요?'))return;
   rMode=b.dataset.rm;try{localStorage.setItem('odap-rmode',rMode)}catch(_){}applyRMode()});
@@ -530,7 +537,10 @@ async function grade(ok){
 $('#r-ok').onclick=()=>grade(true);
 $('#r-ng').onclick=()=>grade(false);
 $('#r-next').onclick=()=>{ri++;showReviewItem();window.scrollTo(0,0)};
-$('#s-review').addEventListener('click',e=>{const b=e.target.closest('[data-rdo]');if(!b)return;if(b.dataset.rdo==='undo')rpad.undo();else rpad.clear()});
+$('#s-review').addEventListener('click',e=>{const b=e.target.closest('[data-rdo]');if(!b)return;const k=b.dataset.rdo;
+  if(k==='undo')rpad.undo();
+  else if(k==='more'){rExtra+=240;rSize();rpad.fit()}
+  else if(!rpad.empty()&&confirm('모두 지울까요?'))rpad.clear()});
 
 /* 모아보기 */
 let lState='all',lReason=null;
