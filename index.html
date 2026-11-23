@@ -117,6 +117,7 @@ nav button.add span{color:var(--acc)}
 
 <section id="s-home" class="scr">
   <header><h1>오늘 다시 풀 문제</h1></header>
+  <div id="bk-banner" class="card" style="border-color:#e3c27a;background:#fdf6e6" hidden></div>
   <div class="stats">
     <div class="stat"><span>오늘</span><b id="st-due">0</b></div>
     <div class="stat"><span>복습 중</span><b id="st-live">0</b></div>
@@ -455,7 +456,7 @@ const rowHtml=i=>`<button class="rowi" data-open="${i.id}"><img src="${i.problem
 ONSHOW.home=()=>{
   const d=dueItems(),live=items.filter(i=>!i.graduated);
   $('#st-due').textContent=d.length;$('#st-live').textContent=live.length;$('#st-grad').textContent=items.length-live.length;
-  $('#btn-start').hidden=!d.length;
+  $('#btn-start').hidden=!d.length;renderBackupBanner();
   const L=$('#due-list');
   if(!items.length)L.innerHTML=`<div class="empty"><p><b>아직 적은 오답이 없어요</b></p><p class="sub">틀린 문제를 사진으로 찍어 두면 1일, 3일, 7일 뒤에 다시 풀게 해 줘요. 졸업한 문제는 21일 뒤에 한 번 더 확인해요.</p><button class="big primary" data-new>첫 오답 적기</button></div>`;
   else if(!d.length){const nx=items.filter(i=>!i.done&&i.due).map(i=>i.due).sort()[0];L.innerHTML=`<div class="empty"><p><b>오늘 다시 풀 문제가 없어요</b></p><p class="sub">${nx?'다음 복습: '+md(nx):'모든 문제를 졸업했어요.'}</p></div>`}
@@ -582,12 +583,30 @@ $('#d-review').onclick=()=>startReview([dId]);
 $('#d-del').onclick=async()=>{if(!confirm('이 오답을 지울까요? 지우면 되살릴 수 없어요.'))return;await DB.del(dId);items=items.filter(i=>i.id!==dId);leaving=true;back();toast('지웠어요.')};
 
 /* 백업 */
-$('#b-export').onclick=()=>{
+const LS={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+function daysBetween(a,b){const [y1,m1,d1]=a.split('-').map(Number),[y2,m2,d2]=b.split('-').map(Number);return Math.round((new Date(y2,m2-1,d2)-new Date(y1,m1-1,d1))/864e5)}
+async function doBackup(){
   if(!items.length){toast('아직 백업할 오답이 없어요.');return}
-  const b=new Blob([JSON.stringify({app:'odapnote',v:1,saved:new Date().toISOString(),items})],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='오답노트_백업_'+today().replace(/-/g,'')+'.json';
-  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
-  toast(items.length+'문제를 백업 파일로 저장했어요.')};
+  const name='오답노트_백업_'+today().replace(/-/g,'')+'.json';
+  const blob=new Blob([JSON.stringify({app:'odapnote',v:1,saved:new Date().toISOString(),items})],{type:'application/json'});
+  let shared=false;
+  try{const f=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'오답노트 백업'});shared=true}}
+  catch(e){if(e&&e.name==='AbortError'){toast('백업을 취소했어요.');return}}
+  if(!shared){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+  LS.set('odap-lastbackup',today());LS.set('odap-bk-snooze','');
+  toast(items.length+'문제를 백업 파일로 저장했어요.');renderBackupBanner()}
+$('#b-export').onclick=doBackup;
+const BK_DAYS=7;
+function renderBackupBanner(){
+  const el=$('#bk-banner'),t=today();
+  if(!items.length||(LS.get('odap-bk-snooze')||'')>t){el.hidden=true;return}
+  const last=LS.get('odap-lastbackup'),first=items.map(i=>i.created).sort()[0],n=daysBetween(last||first,t);
+  if(n<BK_DAYS){el.hidden=true;return}
+  el.hidden=false;
+  el.innerHTML=`<p style="margin:0 0 4px"><b>${last?'백업한 지 '+n+'일 지났어요':'아직 백업한 적이 없어요'}</b></p><p class="sub">휴대폰을 바꾸거나 기록이 지워질 때를 대비해 백업 파일을 저장해 두세요.</p><div class="row2" style="margin-top:8px"><button class="primary" data-bk="now" style="flex:1">지금 저장</button><button data-bk="later" style="flex:1">내일 다시</button></div>`}
+$('#bk-banner').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b)return;
+  if(b.dataset.bk==='now')doBackup();else{LS.set('odap-bk-snooze',addDays(today(),1));renderBackupBanner()}});
 $('#b-import').onclick=()=>$('#f-backup').click();
 $('#f-backup').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
