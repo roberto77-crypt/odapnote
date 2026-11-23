@@ -66,6 +66,7 @@ nav button.add span{color:var(--acc)}
 .card img{display:block;width:100%;max-height:420px;object-fit:contain}
 .lbl{font-size:14px;color:var(--sub);margin:14px 0 6px}
 .padbox canvas{display:block;width:100%;height:300px;border:1px solid var(--line);border-radius:12px}
+#r-modes .sel{background:var(--acc-bg);color:var(--acc);border-color:var(--acc)}
 .padtools{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .padtools button{font-size:14px;padding:6px 12px}
 .ans{font-size:15px}
@@ -156,7 +157,7 @@ nav button.add span{color:var(--acc)}
   <div class="dtop">
     <button data-back aria-label="뒤로">←</button><b id="dr-title">그리기</b><button id="dr-done" class="primary">완료</button>
     <div style="flex-basis:100%;display:flex;gap:6px" id="dr-bgs">
-      <button data-bg="plain">흰 종이</button><button data-bg="grid">모눈</button><button data-bg="dot">점종이</button>
+      <button data-bg="plain">흰 종이</button><button data-bg="grid">모눈</button><button data-bg="dot">점종이</button><button data-bg="prob" id="dr-prob" hidden>문제 위에</button>
     </div>
   </div>
   <canvas id="dr-cv"></canvas>
@@ -174,8 +175,9 @@ nav button.add span{color:var(--acc)}
 <section id="s-review" class="scr">
   <header><button class="icon" data-back aria-label="뒤로">←</button><h1>다시 풀기</h1><span id="r-count" class="sub"></span></header>
   <div id="r-body">
-    <div class="card"><img id="r-prob" alt="문제"></div>
-    <p class="lbl">빈 종이에 다시 풀어 보세요</p>
+    <div class="card" id="r-pcard"><img id="r-prob" alt="문제"></div>
+    <div class="row2" id="r-modes" style="margin-top:12px"><button data-rm="dot" style="flex:1;font-size:14px">점종이</button><button data-rm="prob" style="flex:1;font-size:14px">문제 위에 그리기</button></div>
+    <p class="lbl" id="r-lbl">빈 종이에 다시 풀어 보세요</p>
     <div class="padbox"><canvas id="r-cv" class="bg-dot"></canvas>
       <div class="padtools"><button data-rdo="undo">되돌리기</button><button data-rdo="clear">모두 지우기</button></div></div>
     <button id="r-show" class="big">답 보기</button>
@@ -288,7 +290,12 @@ class Pad{
     cv.addEventListener('pointerdown',e=>this.down(e));
     cv.addEventListener('pointermove',e=>this.move(e));
     ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>this.up(e)));}
-  setBg(k){this.bg=k;this.cv.classList.remove('bg-plain','bg-grid','bg-dot');this.cv.classList.add('bg-'+k)}
+  setBg(k,img){
+    this.bg=k;this.bgImg=k==='prob'?img:null;const st=this.cv.style;
+    this.cv.classList.remove('bg-plain','bg-grid','bg-dot');this.cv.classList.add(k==='prob'?'bg-plain':'bg-'+k);
+    if(k==='prob'){st.backgroundImage=`url(${img.src})`;st.backgroundSize='contain';st.backgroundRepeat='no-repeat';st.backgroundPosition='center top'}
+    else st.backgroundImage=st.backgroundSize=st.backgroundRepeat=st.backgroundPosition=''}
+  imgRect(){const m=this.bgImg;if(!m)return null;const s=Math.min(this.w/m.naturalWidth,this.h/m.naturalHeight);return {x:(this.w-m.naturalWidth*s)/2,y:0,w:m.naturalWidth*s,h:m.naturalHeight*s}}
   fit(){const r=this.cv.getBoundingClientRect();if(!r.width)return;const d=Math.min(window.devicePixelRatio||1,2);this.w=r.width;this.h=r.height;this.cv.width=Math.round(r.width*d);this.cv.height=Math.round(r.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.redraw()}
   pt(e){const r=this.cv.getBoundingClientRect();const p=e.pointerType==='pen'&&e.pressure>0?e.pressure:.5;return [e.clientX-r.left,e.clientY-r.top,p]}
   down(e){
@@ -315,12 +322,13 @@ class Pad{
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const s of this.strokes){if(s.er)continue;for(const p of s.p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}}
     const m=28;x0-=m;y0-=m;x1+=m;y1+=m;
+    const ir=this.imgRect();if(ir){x0=Math.min(x0,ir.x);y0=Math.min(y0,ir.y);x1=Math.max(x1,ir.x+ir.w);y1=Math.max(y1,ir.y+ir.h)}
     if(x1-x0<200){const cx=(x0+x1)/2;x0=cx-100;x1=cx+100}
     if(y1-y0<140){const cy=(y0+y1)/2;y0=cy-70;y1=cy+70}
     x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(this.w,x1);y1=Math.min(this.h,y1);
     const S=2,W=Math.round(this.w*S),H=Math.round(this.h*S);
     const f=document.createElement('canvas');f.width=W;f.height=H;const c=f.getContext('2d');
-    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.setTransform(S,0,0,S,0,0);drawBg(c,this.w,this.h,this.bg);c.setTransform(1,0,0,1,0,0);c.drawImage(this.cv,0,0,W,H);
+    c.fillStyle='#fff';c.fillRect(0,0,W,H);c.setTransform(S,0,0,S,0,0);drawBg(c,this.w,this.h,this.bg);if(ir)c.drawImage(this.bgImg,ir.x,ir.y,ir.w,ir.h);c.setTransform(1,0,0,1,0,0);c.drawImage(this.cv,0,0,W,H);
     const bw=(x1-x0)*S,bh=(y1-y0)*S,t=Math.min(1,1600/Math.max(bw,bh));
     const o=document.createElement('canvas');o.width=Math.round(bw*t);o.height=Math.round(bh*t);
     o.getContext('2d').drawImage(f,x0*S,y0*S,bw,bh,0,0,o.width,o.height);
@@ -412,9 +420,12 @@ $('#c-ok').onclick=()=>cropDone(false);
 /* 그리기 화면 */
 function openDraw(){
   pad.clear();pad.eraser=false;pad.color='#1d1d1f';pad.size=2;pad.penSeen=false;
-  pad.setBg(target==='problem'?'plain':'grid');
+  pad.setBg(target==='problem'?'plain':'grid');drawImg=null;
   $('#dr-title').textContent={problem:'문제 그리기',mine:'내 풀이 그리기',ansimg:'답 그리기'}[target];
+  const pb=$('#dr-prob');pb.hidden=true;
+  if(target!=='problem'&&draft.problem)loadImg(draft.problem).then(img=>{if(!img)return;drawImg=img;pb.hidden=false});
   syncTools();go('draw')}
+let drawImg=null;
 ONSHOW.draw=()=>{pad.fit();requestAnimationFrame(()=>pad.fit())};
 function syncTools(){
   $$('#dr-bgs [data-bg]').forEach(b=>b.classList.toggle('sel',b.dataset.bg===pad.bg));
@@ -423,7 +434,7 @@ function syncTools(){
   $('#dr-tools [data-tool=eraser]').classList.toggle('sel',pad.eraser)}
 $('#s-draw').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.bg)pad.setBg(b.dataset.bg);
+  if(b.dataset.bg)pad.setBg(b.dataset.bg,drawImg);
   if(b.dataset.color){pad.color=b.dataset.color;pad.eraser=false}
   if(b.dataset.size)pad.size=+b.dataset.size;
   if(b.dataset.tool)pad.eraser=!pad.eraser;
@@ -470,7 +481,23 @@ function showReviewItem(){
   $('#r-msg').textContent=rPractice?'연습이에요. 복습 일정은 바뀌지 않아요.'
     :it.graduated?'졸업 확인이에요. 맞히면 완전히 끝나요.'
     :GRAD+'번 연속 맞히면 졸업이에요.'+(it.streak?' (지금 연속 '+it.streak+'번)':'');
+  rImg=null;applyRMode();
+  loadImg(it.problem).then(img=>{if(curItem()!==it)return;rImg=img;applyRMode()})}
+function loadImg(src){return new Promise(res=>{const m=new Image();m.onload=()=>res(m);m.onerror=()=>res(null);m.src=src})}
+let rImg=null,rMode='dot';
+try{if(localStorage.getItem('odap-rmode')==='prob')rMode='prob'}catch(_){}
+function applyRMode(){
+  const prob=rMode==='prob'&&rImg;
+  $$('#r-modes [data-rm]').forEach(b=>b.classList.toggle('sel',b.dataset.rm===rMode));
+  $('#r-pcard').hidden=!!prob;
+  $('#r-lbl').textContent=prob?'문제 위에 바로 풀어 보세요':'빈 종이에 다시 풀어 보세요';
+  const cv=$('#r-cv');
+  if(prob){const w=cv.getBoundingClientRect().width||cv.parentElement.clientWidth;cv.style.height=Math.round(Math.max(220,Math.min(window.innerHeight*.7,w*rImg.naturalHeight/rImg.naturalWidth)))+'px';rpad.setBg('prob',rImg)}
+  else{cv.style.height='';rpad.setBg('dot')}
   rpad.clear();rpad.fit();requestAnimationFrame(()=>rpad.fit())}
+$('#r-modes').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;
+  if(b.dataset.rm!==rMode&&!rpad.empty()&&!confirm('연습판에 그린 것이 지워져요. 바꿀까요?'))return;
+  rMode=b.dataset.rm;try{localStorage.setItem('odap-rmode',rMode)}catch(_){}applyRMode()});
 function renderAns(){
   const it=curItem(),el=$('#r-ans');
   $('#r-show').textContent=rOpen?'답 가리기':'답 보기';
