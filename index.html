@@ -107,6 +107,8 @@ nav button.add span{color:var(--acc)}
 .bg-dot{background-color:#fff;background-image:radial-gradient(circle,#b3b9c4 1.5px,transparent 1.8px);background-size:20px 20px;background-position:-10px -10px}
 #c-wrap{display:flex;justify-content:center;margin:6px 0}
 #c-cv{touch-action:none;border-radius:6px;max-width:100%}
+.more{width:100%;font-size:14px;padding:8px;margin-top:8px}
+#u-all .lbl{margin:10px 0 4px;font-size:13px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#2c2c2a;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:50;max-width:90vw;text-align:center}
 </style>
 </head>
@@ -131,7 +133,10 @@ nav button.add span{color:var(--acc)}
   <div class="field"><label>2. 내 풀이 <small>복습 땐 가려져요</small></label><div id="w-mine"></div></div>
   <div class="field"><label>3. 왜 틀렸나요? <em>꼭</em> <small>여러 개 골라도 돼요</small></label><div id="w-reasons" class="chips"></div></div>
   <div class="field"><label>4. 다음엔 이렇게 <small>한 줄</small></label><input type="text" id="w-tip" placeholder="조건에 밑줄 긋고 시작하기"></div>
-  <div class="field"><label>5. 바른 답</label><input type="text" id="w-ans" placeholder="24가지"></div>
+  <div class="field"><label>5. 바른 답</label><input type="text" id="w-ans" placeholder="24 cm²">
+    <p class="lbl">자주 쓰는 단위</p><div id="u-fav" class="chips"></div>
+    <button id="u-more" class="more">단위 더 보기</button><div id="u-all" hidden></div>
+    <p class="lbl">답이 그림이면 <span style="color:var(--mute)">사진·그림으로 넣어도 돼요</span></p><div id="w-ansimg"></div></div>
   <p id="w-err" class="err"></p>
   <button id="w-save" class="big primary">저장하기</button>
 </section>
@@ -187,6 +192,7 @@ nav button.add span{color:var(--acc)}
   <div class="chips" id="l-state"></div>
   <p class="lbl">틀린 이유로 보기</p>
   <div class="chips" id="l-reason"></div>
+  <button id="l-all" class="big primary" style="margin-top:14px" hidden></button>
   <div id="l-grid" class="grid"></div>
   <div class="backup">
     <h2>백업</h2>
@@ -304,6 +310,8 @@ class Pad{
   empty(){return !this.strokes.some(s=>!s.er)}
   export(){
     if(this.empty())return null;
+    if(!this.w||!this.cv.width)this.fit();
+    if(!this.w||!this.cv.width)return null;
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const s of this.strokes){if(s.er)continue;for(const p of s.p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}}
     const m=28;x0-=m;y0-=m;x1+=m;y1+=m;
@@ -324,16 +332,31 @@ window.addEventListener('resize',()=>{const cur=stack[stack.length-1];if(cur==='
 
 /* 적기 */
 let draft=null,target='problem';
-function newWrite(){draft={problem:null,mine:null,reasons:[]};$('#w-tip').value='';$('#w-ans').value='';$('#w-err').textContent='';go('write')}
-function draftDirty(){return draft&&(draft.problem||draft.mine||draft.reasons.length||$('#w-tip').value.trim()||$('#w-ans').value.trim())}
+function newWrite(){draft={problem:null,mine:null,ansimg:null,reasons:[]};$('#w-tip').value='';$('#w-ans').value='';$('#w-err').textContent='';$('#u-all').hidden=true;$('#u-more').textContent='단위 더 보기';go('write')}
+function draftDirty(){return draft&&(draft.problem||draft.mine||draft.ansimg||draft.reasons.length||$('#w-tip').value.trim()||$('#w-ans').value.trim())}
+
+/* 단위 고르기 */
+const UNITS=[['길이',['mm','cm','m','km']],['넓이',['cm²','m²','km²','a','ha']],['부피·들이',['cm³','m³','mL','L','kL']],['무게',['g','kg','t']],['시간',['초','분','시간','일','주','개월','년']],['각도',['°']],['개수',['개','가지','명','번','쪽','장','자루','권','마리','대','층','칸','배']],['돈',['원']],['빠르기',['시속','분속','초속','km/h','m/s']]];
+const PREFIX=['시속','분속','초속'];
+let ufav=['cm','cm²','개','가지','°','원'];
+try{const s=JSON.parse(localStorage.getItem('odap-units'));if(Array.isArray(s)&&s.length)ufav=s.slice(0,6)}catch(_){}
+const uchip=u=>`<button class="chip sm" data-u="${u}">${u}</button>`;
+function renderUnits(){$('#u-fav').innerHTML=ufav.map(uchip).join('');$('#u-all').innerHTML=UNITS.map(([g,us])=>`<p class="lbl">${g}</p><div class="chips">${us.map(uchip).join('')}</div>`).join('')}
+function addUnit(u){
+  const el=$('#w-ans'),v=el.value.trim();
+  el.value=PREFIX.includes(u)?u+' '+v:v+(/^[A-Za-z]/.test(u)&&v?' ':'')+u;
+  ufav=[u,...ufav.filter(x=>x!==u)].slice(0,6);try{localStorage.setItem('odap-units',JSON.stringify(ufav))}catch(_){}
+  $('#u-fav').innerHTML=ufav.map(uchip).join('')}
 function renderSlot(k){
   const el=$('#w-'+k),v=draft[k];
   el.innerHTML=v?`<img class="pv" src="${v}" alt=""><div class="row3"><button data-act="cam" data-t="${k}">다시 찍기</button><button data-act="draw" data-t="${k}">다시 그리기</button><button data-act="rm" data-t="${k}">빼기</button></div>`
   :`<div class="row3"><button class="pick" data-act="cam" data-t="${k}">${IC.cam}사진 찍기</button><button class="pick" data-act="album" data-t="${k}">${IC.photo}앨범에서</button><button class="pick" data-act="draw" data-t="${k}">${IC.pen}직접 그리기</button></div>`}
 function renderReasons(){$('#w-reasons').innerHTML=REASONS.map(r=>`<button class="chip${draft.reasons.includes(r)?' on':''}" data-r="${r}">${r}</button>`).join('')}
-ONSHOW.write=()=>{if(!draft)return;renderSlot('problem');renderSlot('mine');renderReasons()};
+ONSHOW.write=()=>{if(!draft)return;renderSlot('problem');renderSlot('mine');renderSlot('ansimg');renderReasons();renderUnits()};
 $('#s-write').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.u){addUnit(b.dataset.u);return}
+  if(b.id==='u-more'){const a=$('#u-all');a.hidden=!a.hidden;b.textContent=a.hidden?'단위 더 보기':'단위 접기';return}
   if(b.dataset.r){const r=b.dataset.r,i=draft.reasons.indexOf(r);if(i<0)draft.reasons.push(r);else draft.reasons.splice(i,1);b.classList.toggle('on');$('#w-err').textContent=''}
   const a=b.dataset.act;if(!a)return;target=b.dataset.t;
   if(a==='cam')$('#f-cam').click();
@@ -347,7 +370,7 @@ $('#w-save').onclick=async()=>{
   if(!draft.problem){err.textContent='문제 사진이나 그림을 먼저 넣어 주세요.';return}
   if(!draft.reasons.length){err.textContent='왜 틀렸는지 하나 이상 골라 주세요.';return}
   const t=today();
-  const it={id:uid(),created:t,createdAt:Date.now(),problem:draft.problem,mine:draft.mine,reasons:[...draft.reasons],tip:$('#w-tip').value.trim(),answer:$('#w-ans').value.trim(),streak:0,due:addDays(t,GAPS[0]),graduated:false,history:[]};
+  const it={id:uid(),created:t,createdAt:Date.now(),problem:draft.problem,mine:draft.mine,reasons:[...draft.reasons],tip:$('#w-tip').value.trim(),answer:$('#w-ans').value.trim(),answerImg:draft.ansimg,streak:0,due:addDays(t,GAPS[0]),graduated:false,history:[]};
   try{await DB.put(it)}catch(x){err.textContent='저장하지 못했어요. 기기 저장 공간을 확인해 주세요.';return}
   items.push(it);draft=null;leaving=true;back();toast('저장했어요. 내일 다시 나와요.');
 };
@@ -390,9 +413,9 @@ $('#c-ok').onclick=()=>cropDone(false);
 function openDraw(){
   pad.clear();pad.eraser=false;pad.color='#1d1d1f';pad.size=2;pad.penSeen=false;
   pad.setBg(target==='problem'?'plain':'grid');
-  $('#dr-title').textContent=target==='problem'?'문제 그리기':'내 풀이 그리기';
+  $('#dr-title').textContent={problem:'문제 그리기',mine:'내 풀이 그리기',ansimg:'답 그리기'}[target];
   syncTools();go('draw')}
-ONSHOW.draw=()=>requestAnimationFrame(()=>pad.fit());
+ONSHOW.draw=()=>{pad.fit();requestAnimationFrame(()=>pad.fit())};
 function syncTools(){
   $$('#dr-bgs [data-bg]').forEach(b=>b.classList.toggle('sel',b.dataset.bg===pad.bg));
   $$('#dr-tools .sw').forEach(b=>b.classList.toggle('sel',!pad.eraser&&b.dataset.color===pad.color));
@@ -407,19 +430,20 @@ $('#s-draw').addEventListener('click',e=>{
   if(b.dataset.do==='undo')pad.undo();
   if(b.dataset.do==='clear'&&!pad.empty()&&confirm('모두 지울까요?'))pad.clear();
   syncTools()});
-$('#dr-done').onclick=()=>{const u=pad.export();if(!u){toast('아직 아무것도 그리지 않았어요.');return}draft[target]=u;pad.clear();leaving=true;back()};
+$('#dr-done').onclick=()=>{const u=pad.empty()?null:pad.export();if(!u){toast(pad.empty()?'아직 아무것도 그리지 않았어요.':'그림을 저장하지 못했어요. 다시 눌러 주세요.');return}draft[target]=u;pad.clear();leaving=true;back()};
 
 /* 오늘 다시 풀 문제 */
-const dueItems=()=>{const t=today();return items.filter(i=>!i.graduated&&i.due<=t).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.createdAt-b.createdAt)};
-const stageText=i=>i.graduated?'졸업':GAPS[Math.min(i.streak,GAPS.length-1)]+'일 복습';
+const isDue=i=>!i.done&&!!i.due&&i.due<=today();
+const dueItems=()=>items.filter(isDue).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.createdAt-b.createdAt);
+const stageText=i=>i.done?'끝':i.graduated?'졸업 확인':GAPS[Math.min(i.streak,GAPS.length-1)]+'일 복습';
 const rowHtml=i=>`<button class="rowi" data-open="${i.id}"><img src="${i.problem}" alt=""><span><b>${md(i.created)} 문제</b><small>${stageText(i)} · ${esc(i.reasons.join(', '))}</small></span></button>`;
 ONSHOW.home=()=>{
   const d=dueItems(),live=items.filter(i=>!i.graduated);
   $('#st-due').textContent=d.length;$('#st-live').textContent=live.length;$('#st-grad').textContent=items.length-live.length;
   $('#btn-start').hidden=!d.length;
   const L=$('#due-list');
-  if(!items.length)L.innerHTML=`<div class="empty"><p><b>아직 적은 오답이 없어요</b></p><p class="sub">틀린 문제를 사진으로 찍어 두면 1일, 3일, 7일 뒤에 다시 풀게 해 줘요.</p><button class="big primary" data-new>첫 오답 적기</button></div>`;
-  else if(!d.length){const nx=live.map(i=>i.due).sort()[0];L.innerHTML=`<div class="empty"><p><b>오늘 다시 풀 문제가 없어요</b></p><p class="sub">${nx?'다음 복습: '+md(nx):'모든 문제를 졸업했어요.'}</p></div>`}
+  if(!items.length)L.innerHTML=`<div class="empty"><p><b>아직 적은 오답이 없어요</b></p><p class="sub">틀린 문제를 사진으로 찍어 두면 1일, 3일, 7일 뒤에 다시 풀게 해 줘요. 졸업한 문제는 21일 뒤에 한 번 더 확인해요.</p><button class="big primary" data-new>첫 오답 적기</button></div>`;
+  else if(!d.length){const nx=items.filter(i=>!i.done&&i.due).map(i=>i.due).sort()[0];L.innerHTML=`<div class="empty"><p><b>오늘 다시 풀 문제가 없어요</b></p><p class="sub">${nx?'다음 복습: '+md(nx):'모든 문제를 졸업했어요.'}</p></div>`}
   else L.innerHTML=d.map(rowHtml).join('');
   const cnt={};items.forEach(i=>i.reasons.forEach(r=>cnt[r]=(cnt[r]||0)+1));
   const arr=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=arr.length?arr[0][1]:1;
@@ -428,7 +452,8 @@ ONSHOW.home=()=>{
 $('#btn-start').onclick=()=>startReview(dueItems().map(i=>i.id));
 
 /* 다시 풀기 */
-let rq=[],ri=0,rOk=0,rDone=false,rOpen=false;
+const CHECK=21;
+let rq=[],ri=0,rOk=0,rDone=false,rOpen=false,rPractice=false;
 function startReview(ids){if(!ids.length)return;rq=ids;ri=0;rOk=0;go('review')}
 ONSHOW.review=()=>showReviewItem();
 const curItem=()=>items.find(x=>x.id===rq[ri]);
@@ -441,26 +466,37 @@ function showReviewItem(){
   $('#r-count').textContent=(ri+1)+' / '+rq.length;$('#r-prob').src=it.problem;
   rOpen=false;rDone=false;renderAns();
   $('#r-ok').disabled=$('#r-ng').disabled=false;$('#r-next').hidden=true;
-  $('#r-msg').textContent=GRAD+'번 연속 맞히면 졸업이에요.'+(it.streak?' (지금 연속 '+it.streak+'번)':'');
-  rpad.clear();requestAnimationFrame(()=>rpad.fit())}
+  rPractice=!isDue(it);
+  $('#r-msg').textContent=rPractice?'연습이에요. 복습 일정은 바뀌지 않아요.'
+    :it.graduated?'졸업 확인이에요. 맞히면 완전히 끝나요.'
+    :GRAD+'번 연속 맞히면 졸업이에요.'+(it.streak?' (지금 연속 '+it.streak+'번)':'');
+  rpad.clear();rpad.fit();requestAnimationFrame(()=>rpad.fit())}
 function renderAns(){
   const it=curItem(),el=$('#r-ans');
   $('#r-show').textContent=rOpen?'답 가리기':'답 보기';
   el.classList.toggle('hid',!rOpen);
   el.innerHTML=!rOpen?'답과 예전 풀이는 가려져 있어요':
-    `<b>${it.answer?'바른 답: '+esc(it.answer):'적어 둔 답이 없어요'}</b>`+
+    `<b>${it.answer?'바른 답: '+esc(it.answer):it.answerImg?'바른 답':'적어 둔 답이 없어요'}</b>`+
+    (it.answerImg?`<img src="${it.answerImg}" alt="바른 답" style="margin:4px 0 8px">`:'')+
     (it.tip?`<div>다음엔 이렇게: ${esc(it.tip)}</div>`:'')+
     `<div class="sub">예전에 틀린 이유: ${esc(it.reasons.join(', '))}</div>`+
     (it.mine?`<p class="lbl" style="margin-bottom:0">예전 내 풀이</p><img src="${it.mine}" alt="예전 내 풀이">`:'')}
 $('#r-show').onclick=()=>{rOpen=!rOpen;renderAns()};
 async function grade(ok){
   if(rDone)return;const it=curItem();const t=today();
-  it.history.push({d:t,ok});
-  let msg;
-  if(ok){it.streak++;rOk++;
-    if(it.streak>=GRAD){it.graduated=true;it.due=null;msg='졸업! 이제 이 문제는 안 나와요.'}
-    else{const g=GAPS[it.streak];it.due=addDays(t,g);msg='좋아요. 다음 복습은 '+g+'일 뒤예요 (연속 '+it.streak+'번).'}}
-  else{it.streak=0;it.due=addDays(t,GAPS[0]);msg='괜찮아요. 내일 다시 나와요 (처음부터).'}
+  let msg;if(ok)rOk++;
+  if(rPractice){
+    it.history.push({d:t,ok,p:1});
+    msg=(ok?'잘했어요. ':'괜찮아요. ')+'연습으로 기록했어요.'+(it.done?'':' 복습 일정('+md(it.due)+')은 그대로예요.')}
+  else{
+    it.history.push({d:t,ok});
+    if(it.graduated){
+      if(ok){it.done=true;it.due=null;msg='졸업 확인 통과! 이제 이 문제는 안 나와요.'}
+      else{it.graduated=false;it.streak=0;it.due=addDays(t,GAPS[0]);msg='졸업이 취소됐어요. 내일부터 다시 복습해요.'}}
+    else if(ok){it.streak++;
+      if(it.streak>=GRAD){it.graduated=true;it.due=addDays(t,CHECK);msg='졸업! '+CHECK+'일 뒤에 한 번만 더 확인해요.'}
+      else{const g=GAPS[it.streak];it.due=addDays(t,g);msg='좋아요. 다음 복습은 '+g+'일 뒤예요 (연속 '+it.streak+'번).'}}
+    else{it.streak=0;it.due=addDays(t,GAPS[0]);msg='괜찮아요. 내일 다시 나와요 (처음부터).'}}
   try{await DB.put(it)}catch(x){toast('저장하지 못했어요.');return}
   rDone=true;$('#r-ok').disabled=$('#r-ng').disabled=true;$('#r-msg').textContent=msg;
   const n=$('#r-next');n.hidden=false;n.textContent=ri+1<rq.length?'다음 문제':'결과 보기'}
@@ -477,8 +513,12 @@ ONSHOW.list=()=>{
   const used=REASONS.filter(r=>items.some(i=>i.reasons.includes(r)));
   $('#l-reason').innerHTML=used.length?used.map(r=>`<button class="chip sm${lReason===r?' on':''}" data-lr="${r}">${r}</button>`).join(''):'<span class="sub">아직 없어요</span>';
   const L=items.filter(i=>(lState==='all'||(lState==='live'?!i.graduated:i.graduated))&&(!lReason||i.reasons.includes(lReason))).sort((a,b)=>b.createdAt-a.createdAt);
-  $('#l-grid').innerHTML=L.length?L.map(i=>`<button class="gi" data-open="${i.id}"><img src="${i.problem}" alt=""><span><b>${md(i.created)}</b>${i.graduated?'<span class="tag g">졸업</span>':'<span class="tag">'+stageText(i)+'</span>'} ${esc(i.reasons[0]||'')}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">해당하는 오답이 없어요.</p>';
+  lIds=L.map(i=>i.id);
+  const la=$('#l-all');la.hidden=!L.length;la.textContent='이 문제들 모두 다시 풀기 ('+L.length+'문제)';
+  $('#l-grid').innerHTML=L.length?L.map(i=>`<button class="gi" data-open="${i.id}"><img src="${i.problem}" alt=""><span><b>${md(i.created)}</b><span class="tag${i.graduated?' g':''}">${stageText(i)}</span> ${esc(i.reasons[0]||'')}</span></button>`).join(''):'<p class="sub" style="grid-column:1/-1">해당하는 오답이 없어요.</p>';
 };
+let lIds=[];
+$('#l-all').onclick=()=>startReview(lIds.slice());
 $('#s-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ls){lState=b.dataset.ls;ONSHOW.list()}
   if(b.dataset.lr){lReason=lReason===b.dataset.lr?null:b.dataset.lr;ONSHOW.list()}});
@@ -489,13 +529,16 @@ function openDetail(id){dId=id;go('detail')}
 ONSHOW.detail=()=>{
   const it=items.find(x=>x.id===dId);if(!it){back();return}
   $('#d-title').textContent=md(it.created)+' 문제';
-  const st=it.graduated?'<span class="tag g">졸업</span>':`다음 복습 ${md(it.due)} · 연속 ${it.streak}번`;
+  const st=it.done?'<span class="tag g">끝</span> 졸업 확인까지 통과'
+    :it.graduated?`<span class="tag g">졸업</span> 졸업 확인 ${md(it.due)}`
+    :`다음 복습 ${md(it.due)} · 연속 ${it.streak}번`;
+  $('#d-review').textContent=isDue(it)?'지금 다시 풀기':'연습으로 다시 풀기';
   $('#d-body').innerHTML=`<img class="pv" src="${it.problem}" alt="문제"><div class="kv">
    <div><span>상태</span><span>${st}</span></div>
    <div><span>틀린 이유</span><span>${esc(it.reasons.join(', '))}</span></div>
    <div><span>다음엔 이렇게</span><span>${esc(it.tip)||'<span class="sub">없음</span>'}</span></div>
-   <div><span>바른 답</span><span>${esc(it.answer)||'<span class="sub">없음</span>'}</span></div>
-   <div><span>다시 푼 기록</span><span class="hist">${it.history.length?it.history.map(h=>`<span style="background:var(--${h.ok?'ok':'ng'}-bg);color:var(--${h.ok?'ok':'ng'})">${md(h.d)} ${h.ok?'맞음':'틀림'}</span>`).join(''):'<span class="sub">아직 없음</span>'}</span></div></div>
+   <div><span>바른 답</span><span>${esc(it.answer)||(it.answerImg?'':'<span class="sub">없음</span>')}${it.answerImg?`<img src="${it.answerImg}" alt="바른 답" style="display:block;max-width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px">`:''}</span></div>
+   <div><span>다시 푼 기록</span><span class="hist">${it.history.length?it.history.map(h=>`<span style="background:var(--${h.ok?'ok':'ng'}-bg);color:var(--${h.ok?'ok':'ng'})${h.p?';opacity:.75;border:1px dashed currentColor':''}">${md(h.d)} ${h.p?'연습 ':''}${h.ok?'맞음':'틀림'}</span>`).join(''):'<span class="sub">아직 없음</span>'}</span></div></div>
    ${it.mine?`<p class="lbl">내 풀이</p><img class="pv" src="${it.mine}" alt="내 풀이">`:''}`;
 };
 $('#d-review').onclick=()=>startReview([dId]);
@@ -521,7 +564,7 @@ $('#f-backup').addEventListener('change',async e=>{
 
 /* 시작 */
 (async()=>{
-  try{await DB.open();items=await DB.all()}catch(x){document.body.innerHTML='<p style="padding:20px">이 브라우저에서는 저장 기능을 쓸 수 없어요.</p>';return}
+  try{await DB.open();items=await DB.all();items.forEach(i=>{if(i.graduated&&!i.due&&!i.done)i.done=true})}catch(x){document.body.innerHTML='<p style="padding:20px">이 브라우저에서는 저장 기능을 쓸 수 없어요.</p>';return}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   stack=['home'];history.replaceState({n:1},'');render('home');
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{});
